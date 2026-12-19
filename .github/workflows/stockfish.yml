@@ -3,7 +3,14 @@ name: build-stockfish-arm64
 on:
   workflow_dispatch:
   push:
+    branches: [main]
+    paths:
+      - 'build-stockfish.sh'
+      - '.github/workflows/stockfish.yml'
     tags: ['v*']
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -14,8 +21,45 @@ jobs:
         with:
           ndk-version: r26b
           add-to-path: true
+      - name: Export Android NDK path
+        run: |
+          ndk_root="${ANDROID_NDK_ROOT:-${ANDROID_NDK_HOME:-${NDK_HOME:-}}}"
+          if [[ -z "$ndk_root" ]]; then
+            echo "::error::The NDK setup action did not provide an NDK path."
+            exit 1
+          fi
+          echo "ANDROID_NDK_ROOT=$ndk_root" >> "$GITHUB_ENV"
       - name: Build Stockfish for arm64-v8a
         run: chmod +x build-stockfish.sh && ./build-stockfish.sh ./out
+      - name: Commit Stockfish binary
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          size="$(stat -c%s out/stockfish)"
+          if (( size >= 90000000 )); then
+            echo "::error::Stockfish binary is ${size} bytes; it must be smaller than 90,000,000 bytes."
+            exit 1
+          fi
+
+          target_branch="$REF_NAME"
+          if [[ "$REF_TYPE" == "tag" ]]; then
+            git fetch origin main
+            git checkout -B main FETCH_HEAD
+            target_branch=main
+          fi
+
+          mkdir -p app/src/main/jniLibs/arm64-v8a
+          install -m 755 out/stockfish app/src/main/jniLibs/arm64-v8a/libstockfish.so
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/jniLibs/arm64-v8a/libstockfish.so
+          if git diff --cached --quiet; then
+            echo "Stockfish binary is unchanged."
+          else
+            git commit -m "engine: stockfish arm64 build"
+            git push origin "HEAD:${target_branch}"
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: stockfish-arm64

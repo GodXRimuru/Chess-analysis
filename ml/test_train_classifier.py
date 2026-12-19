@@ -3,10 +3,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import numpy as np
 import torch
 from PIL import Image
 
-from ml.train_classifier import LABELS, PieceClassifier, SquareDataset
+from ml.train_classifier import LABELS, PieceClassifier, SquareDataset, write_model_report
 
 
 class SquareDatasetTest(unittest.TestCase):
@@ -41,6 +42,21 @@ class PieceClassifierTest(unittest.TestCase):
             output = model(torch.zeros(2, 3, 80, 80))
 
         self.assertEqual(tuple(output.shape), (2, len(LABELS)))
+
+
+class ModelReportTest(unittest.TestCase):
+    def test_writes_per_class_accuracy_and_confusion_matrix(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            report_path = Path(temporary_directory) / "model-report.md"
+            confusion = np.zeros((len(LABELS), len(LABELS)), dtype=np.int64)
+            confusion[0, 0] = 3
+
+            write_model_report(report_path, 0.75, np.zeros(len(LABELS)), confusion)
+
+            report = report_path.read_text(encoding="utf-8")
+            self.assertIn("| `empty` | 0.0000 |", report)
+            self.assertIn("Rows are true labels; columns are predicted labels.", report)
+            self.assertIn("| `empty` | 3 |", report)
 
 
 if __name__ == "__main__":

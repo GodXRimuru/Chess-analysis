@@ -96,6 +96,43 @@ def evaluate(
     return float(np.trace(confusion) / total), per_class, confusion
 
 
+def write_model_report(
+    path: Path, accuracy: float, per_class: np.ndarray, confusion: np.ndarray
+) -> None:
+    lines = [
+        "# Piece classifier training report",
+        "",
+        f"- Overall validation accuracy: {accuracy:.4f}",
+        f"- Validation examples: {int(confusion.sum())}",
+        "",
+        "## Per-class accuracy",
+        "",
+        "| Class | Accuracy |",
+        "| --- | ---: |",
+    ]
+    lines.extend(
+        f"| `{label}` | {score:.4f} |" for label, score in zip(LABELS, per_class)
+    )
+    lines.extend(
+        [
+            "",
+            "## Confusion matrix",
+            "",
+            "Rows are true labels; columns are predicted labels.",
+            "",
+            "| True / Predicted | "
+            + " | ".join(f"`{label}`" for label in LABELS)
+            + " |",
+            "| --- | " + " | ".join("---:" for _ in LABELS) + " |",
+        ]
+    )
+    lines.extend(
+        f"| `{label}` | " + " | ".join(str(int(value)) for value in row) + " |"
+        for label, row in zip(LABELS, confusion)
+    )
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset", type=Path, default=Path("dataset"))
@@ -162,17 +199,19 @@ def main() -> None:
     print(confusion)
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
+    write_model_report(args.output_dir / "model-report.md", accuracy, per_class, confusion)
     np.save(args.output_dir / "confusion.npy", confusion)
     torch.save(best_weights, args.output_dir / "piece_classifier.pt")
     model = model.cpu().eval()
     torch.onnx.export(
         model,
         torch.zeros(1, 3, 80, 80),
-        args.output_dir / "piece_classifier.onnx",
+        str(args.output_dir / "piece_classifier.onnx"),
         opset_version=17,
         input_names=["input"],
         output_names=["logits"],
         dynamic_axes={"input": {0: "batch"}, "logits": {0: "batch"}},
+        dynamo=False,
     )
     (args.output_dir / "labels.json").write_text(
         json.dumps(list(LABELS), indent=2) + "\n", encoding="utf-8"

@@ -1,0 +1,52 @@
+name: train-model
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'ml/**'
+
+permissions:
+  contents: write
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install training dependencies
+        run: python -m pip install torch torchvision pillow numpy onnx cairosvg requests
+      - name: Generate synthetic dataset
+        run: python ml/gen_dataset.py
+      - name: Train classifier
+        run: python ml/train_classifier.py
+      - name: Copy model into app assets
+        run: |
+          mkdir -p app/src/main/assets
+          cp piece_classifier.onnx app/src/main/assets/piece_classifier.onnx
+          cp labels.json app/src/main/assets/labels.json
+      - name: Commit trained model
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/assets/piece_classifier.onnx app/src/main/assets/labels.json
+          if git diff --cached --quiet; then
+            echo "Model assets are unchanged."
+          else
+            git commit -m "ml: trained piece classifier"
+            git push
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: piece-classifier
+          path: |
+            piece_classifier.onnx
+            labels.json
+            model-report.md
+            confusion.npy
+          if-no-files-found: error

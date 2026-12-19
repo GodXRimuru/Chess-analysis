@@ -114,7 +114,7 @@ class BoardDetector {
         for (y in 0 until gray.rows()) {
             val rowOffset = y * gray.cols()
             for (x in 1 until gray.cols()) {
-                horizontalEdges[x] += abs(
+                horizontalEdges[x] = horizontalEdges[x] + abs(
                     (pixels[rowOffset + x].toInt() and 0xff) -
                         (pixels[rowOffset + x - 1].toInt() and 0xff)
                 )
@@ -124,7 +124,7 @@ class BoardDetector {
             val rowOffset = y * gray.cols()
             val previousOffset = rowOffset - gray.cols()
             for (x in 0 until gray.cols()) {
-                verticalEdges[y] += abs(
+                verticalEdges[y] = verticalEdges[y] + abs(
                     (pixels[rowOffset + x].toInt() and 0xff) -
                         (pixels[previousOffset + x].toInt() and 0xff)
                 )

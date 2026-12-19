@@ -469,4 +469,8 @@ jobs:
           mk "module: stockfish + UCI" \
             "Process launch from applicationInfo.nativeLibraryDir, UciParser, EvalNormalizer (white-POV + mover-POV), AnalysisQueue. Acceptance: tests pass."
           mk "module: classifier" \
-            "MoveClassifier with 11 categories, EPL math (win%=1/(1+exp(-0.00368208*cp))), Brilliant/Great/Miss/Tricky heuristics, 40+ fixtures. Acceptance: tests pass.
+            "MoveClassifier with 11 categories, EPL math (win%=1/(1+exp(-0.00368208*cp))), Brilliant/Great/Miss/Tricky heuristics, 40+ fixtures. Acceptance: tests pass."
+          mk "module: PGN review" \
+            "PgnImporter, GameReviewer, Room schema, ECO opening DB lookup. Acceptance: tests pass."
+          mk "module: overlay UI" \
+            "Draggable Compose overlay window, minimizable, alpha slider, compact/expanded, canvas arrows aligned to board rect. Acceptance: assembleDebug passes."

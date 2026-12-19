@@ -1,0 +1,23 @@
+name: build-stockfish-arm64
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r26b
+          add-to-path: true
+      - name: Build Stockfish for arm64-v8a
+        run: chmod +x build-stockfish.sh && ./build-stockfish.sh ./out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stockfish-arm64
+          path: out/stockfish
+          if-no-files-found: error

@@ -1,0 +1,14 @@
+*.iml
+.gradle/
+local.properties
+/.idea/
+.DS_Store
+/build
+/captures
+.cxx
+app/build/
+dataset/
+.piece_cache/
+*.pt
+confusion.npy
+__pycache__/
